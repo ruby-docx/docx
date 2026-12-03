@@ -30,6 +30,24 @@ describe Docx::Elements::Containers::Paragraph do
     it 'is empty for a paragraph without runs' do
       expect(paragraph('<w:p/>').text).to eq('')
     end
+
+    it 'includes runs in tracked insertions, content controls, simple fields and smart tags' do
+      p = paragraph(<<~XML)
+        <w:p>
+          <w:r><w:t xml:space="preserve">Dear </w:t></w:r>
+          <w:ins w:id="1" w:author="A"><w:r><w:t>Mr. Smith</w:t></w:r></w:ins>
+          <w:del w:id="2" w:author="A"><w:r><w:delText>Sir</w:delText></w:r></w:del>
+          <w:r><w:t xml:space="preserve">, from </w:t></w:r>
+          <w:sdt><w:sdtContent><w:r><w:t>ACME</w:t></w:r></w:sdtContent></w:sdt>
+          <w:r><w:t xml:space="preserve"> in </w:t></w:r>
+          <w:smartTag w:element="City"><w:r><w:t>Paris</w:t></w:r></w:smartTag>
+          <w:r><w:t xml:space="preserve"> on </w:t></w:r>
+          <w:fldSimple w:instr=" DATE "><w:r><w:t>1/1/2026</w:t></w:r></w:fldSimple>
+        </w:p>
+      XML
+
+      expect(p.text).to eq('Dear Mr. Smith, from ACME in Paris on 1/1/2026')
+    end
   end
 
   describe '#text=' do
@@ -106,6 +124,19 @@ describe Docx::Elements::Containers::Paragraph do
           <w:r><w:t>!</w:t></w:r>
         </w:p>
       XML
+    end
+
+    it 'replaces a placeholder inside a content control' do
+      p = paragraph(<<~XML)
+        <w:p>
+          <w:r><w:t xml:space="preserve">Client: </w:t></w:r>
+          <w:sdt><w:sdtContent><w:r><w:t>{{client_name}}</w:t></w:r></w:sdtContent></w:sdt>
+        </w:p>
+      XML
+
+      p.substitute('{{client_name}}', 'ACME Ltd')
+
+      expect(p.text).to eq('Client: ACME Ltd')
     end
 
     it 'replaces a placeholder split across runs, preserving surrounding text' do

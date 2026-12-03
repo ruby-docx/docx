@@ -57,7 +57,7 @@ module Docx
 
         # Array of text runs contained within paragraph
         def text_runs
-          @node.xpath('w:r|w:hyperlink').map { |r_node| Containers::TextRun.new(r_node, @document_properties) }
+          @node.xpath(RUN_XPATH).map { |r_node| Containers::TextRun.new(r_node, @document_properties) }
         end
 
         # Iterate over each text run within a paragraph
@@ -145,12 +145,16 @@ module Docx
 
         private
 
-        # The w:t read by #text (those of the runs and hyperlink runs), in
-        # document order.
-        TEXT_XPATH = 'w:r/w:t|w:hyperlink/w:r/w:t'
+        # Where the paragraph's runs sit: directly, in a hyperlink, a tracked
+        # insertion, a content control, a simple field or a smart tag.
+        RUN_PATHS = %w[w:r w:hyperlink/w:r w:ins/w:r w:sdt/w:sdtContent/w:r w:fldSimple/w:r w:smartTag/w:r].freeze
+        # The runs read by #text; a hyperlink counts as one.
+        RUN_XPATH = (%w[w:hyperlink] + RUN_PATHS - %w[w:hyperlink/w:r]).join('|')
+        # The w:t read by #text, in document order.
+        TEXT_XPATH = RUN_PATHS.map { |run| "#{run}/w:t" }.join('|')
         # Line breaks and tabs that sit between those w:t.
-        SEPARATOR_XPATH = %w[br tab cr].map { |tag| "w:r/w:#{tag}|w:hyperlink/w:r/w:#{tag}" }.join('|')
-        private_constant :TEXT_XPATH, :SEPARATOR_XPATH
+        SEPARATOR_XPATH = RUN_PATHS.product(%w[br tab cr]).map { |run, tag| "#{run}/w:#{tag}" }.join('|')
+        private_constant :RUN_PATHS, :RUN_XPATH, :TEXT_XPATH, :SEPARATOR_XPATH
 
         # The paragraph's w:t, in document order; their contents joined make up #text.
         def text_nodes
