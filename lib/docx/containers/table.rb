@@ -31,11 +31,21 @@ module Docx
 
         # Array of column
         def columns
-          columns_containers = []
-          (0..(column_count-1)).each do |i|
-            columns_containers[i] = Containers::TableColumn.new(@node.xpath("w:tr//w:tc[#{i+1}]"), @document_properties, @document)
+          column_cells = Array.new(column_count) { [] }
+          @node.xpath('w:tr').each do |row|
+            # The row's own cells, not those of a table nested in one; a merged
+            # cell (w:gridSpan) belongs to every grid column it covers.
+            grid_index = 0
+            row.xpath('w:tc | w:sdt/w:sdtContent/w:tc').each do |cell|
+              span = cell.at_xpath('w:tcPr/w:gridSpan/@w:val').to_s.to_i
+              span = 1 if span < 1
+              span.times do
+                column_cells[grid_index] << cell if grid_index < column_count
+                grid_index += 1
+              end
+            end
           end
-          columns_containers
+          column_cells.map { |cells| Containers::TableColumn.new(cells, @document_properties, @document) }
         end
 
         def column_count
