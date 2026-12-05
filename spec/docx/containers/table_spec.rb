@@ -62,6 +62,37 @@ describe Docx::Elements::Containers::Table do
     end
   end
 
+  describe '#columns with merged and nested cells' do
+    let(:node) do
+      w_node(<<~XML)
+        <w:tbl>
+          <w:tblGrid><w:gridCol/><w:gridCol/><w:gridCol/></w:tblGrid>
+          <w:tr>
+            <w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr><w:p><w:r><w:t>AB</w:t></w:r></w:p></w:tc>
+            <w:tc><w:p><w:r><w:t>C</w:t></w:r></w:p></w:tc>
+          </w:tr>
+          <w:tr>
+            <w:tc><w:p><w:r><w:t>a</w:t></w:r></w:p></w:tc>
+            <w:tc><w:p><w:r><w:t>b</w:t></w:r></w:p></w:tc>
+            <w:tc>
+              <w:tbl>
+                <w:tblGrid><w:gridCol/></w:tblGrid>
+                <w:tr><w:tc><w:p><w:r><w:t>inner</w:t></w:r></w:p></w:tc></w:tr>
+              </w:tbl>
+              <w:p><w:r><w:t>c</w:t></w:r></w:p>
+            </w:tc>
+          </w:tr>
+        </w:tbl>
+      XML
+    end
+
+    it 'puts each cell under the grid columns it covers, and only the table\'s own cells' do
+      expect(table.columns.map { |column| column.cells.map { |cell| cell.paragraphs.last.text } }).to eq(
+        [%w[AB a], %w[AB b], %w[C c]]
+      )
+    end
+  end
+
   describe '#column_count' do
     it 'counts the w:gridCol' do
       expect(table.column_count).to eq(2)
