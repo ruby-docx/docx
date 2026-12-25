@@ -126,12 +126,12 @@ module Docx
         def style
           return nil unless @document
 
-          @document.style_name_of(style_id) ||
-            @document.default_paragraph_style
+          id = style_id
+          (id && @document.style_name_of(id)) || @document.default_paragraph_style
         end
 
         def style_id
-          style_property.get_attribute('w:val')
+          @node.at_xpath('w:pPr/w:pStyle/@w:val')&.value
         end
 
         def style=(identifier)
@@ -189,8 +189,12 @@ module Docx
           remove_separators_between(texts[first].node, texts[last].node, TEXT_XPATH, SEPARATOR_XPATH)
         end
 
+        # The w:pStyle of the paragraph, added when there is none: w:pPr has to be
+        # the first child of the paragraph, and w:pStyle the first child of w:pPr.
         def style_property
-          properties&.at_xpath('w:pStyle') || properties&.add_child('<w:pStyle/>').first
+          paragraph_properties = @node.at_xpath('w:pPr') || @node.prepend_child(Nokogiri::XML::Node.new('w:pPr', @node.document))
+          paragraph_properties.at_xpath('w:pStyle') ||
+            paragraph_properties.prepend_child(Nokogiri::XML::Node.new('w:pStyle', @node.document))
         end
 
         # Returns the alignment if any, or nil if left
