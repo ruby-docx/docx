@@ -340,6 +340,13 @@ describe Docx::Elements::Containers::Paragraph do
 
       it 'is nil when the paragraph has no style' do
         expect(paragraph('<w:p><w:pPr/></w:p>').style_id).to be_nil
+        expect(paragraph('<w:p/>').style_id).to be_nil
+      end
+
+      it 'does not change the paragraph' do
+        p = paragraph('<w:p><w:pPr/></w:p>')
+
+        expect { p.style_id }.not_to(change { p.node.to_xml })
       end
     end
 
@@ -359,6 +366,13 @@ describe Docx::Elements::Containers::Paragraph do
         allow(document).to receive(:default_paragraph_style).and_return('Normal')
 
         expect(styled.style).to eq('Normal')
+      end
+
+      it 'is the default paragraph style when the paragraph has no style' do
+        allow(document).to receive(:default_paragraph_style).and_return('Normal')
+
+        expect(paragraph('<w:p><w:pPr/></w:p>', {}, document).style).to eq('Normal')
+        expect(paragraph('<w:p/>', {}, document).style).to eq('Normal')
       end
     end
 
@@ -381,6 +395,17 @@ describe Docx::Elements::Containers::Paragraph do
         p.style = 'Heading 1'
 
         expect(p.node.at_xpath('w:pPr/w:pStyle/@w:val').value).to eq('Heading1')
+      end
+
+      it 'adds w:pPr and w:pStyle as the first child of their parents' do
+        plain = paragraph('<w:p><w:r><w:t>x</w:t></w:r></w:p>', {}, document)
+        centered = paragraph('<w:p><w:pPr><w:jc w:val="center"/></w:pPr></w:p>', {}, document)
+
+        [plain, centered].each { |p| p.style = 'Heading 1' }
+
+        expect(plain.node.element_children.map(&:name)).to eq(%w[pPr r])
+        expect(centered.node.at_xpath('w:pPr').element_children.map(&:name)).to eq(%w[pStyle jc])
+        expect([plain.style_id, centered.style_id]).to eq(%w[Heading1 Heading1])
       end
 
       it 'raises for an unknown style' do
