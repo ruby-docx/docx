@@ -263,7 +263,7 @@ module Docx
     #++
     def update
       replace_entry @document_path, doc.serialize(save_with: 0)
-      replace_entry 'word/styles.xml', styles_configuration.serialize(save_with: 0)
+      replace_entry 'word/styles.xml', styles_configuration.serialize(save_with: 0) if @styles
       headers.each do |name, content|
         replace_entry "word/#{name}.xml", content.serialize(save_with: 0)
       end
