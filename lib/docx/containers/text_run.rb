@@ -20,6 +20,11 @@ module Docx
         SEPARATOR_XPATH = %w[br tab cr].map { |tag| "w:#{tag}|w:r/w:#{tag}" }.join('|')
         private_constant :TEXT_XPATH, :SEPARATOR_XPATH
 
+        # The w:val values that turn a toggle such as w:b, or w:u, off.
+        OFF_VALUES = %w[0 false off].freeze
+        OFF_UNDERLINE_VALUES = %w[none].freeze
+        private_constant :OFF_VALUES, :OFF_UNDERLINE_VALUES
+
         def self.tag
           'r'
         end
@@ -92,10 +97,10 @@ module Docx
 
         def parse_formatting
           {
-            italic:    !@node.xpath('.//w:i').empty?,
-            bold:      !@node.xpath('.//w:b').empty?,
-            underline: !@node.xpath('.//w:u').empty?,
-            strike: !@node.xpath('.//w:strike').empty?
+            italic:    formatted?('i'),
+            bold:      formatted?('b'),
+            underline: formatted?('u', OFF_UNDERLINE_VALUES),
+            strike:    formatted?('strike')
           }
         end
 
@@ -159,6 +164,13 @@ module Docx
         end
 
         private
+
+        # Word turns formatting off with an explicit value, usually to override
+        # a style: <w:b w:val="0"/> is not bold, <w:u w:val="none"/> is not
+        # underlined. Without a w:val the element turns the formatting on.
+        def formatted?(tag, off_values = OFF_VALUES)
+          @node.xpath(".//w:#{tag}").any? { |node| !off_values.include?(node['w:val']) }
+        end
 
         def reset_text
           @text = parse_text
