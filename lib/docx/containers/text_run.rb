@@ -169,7 +169,7 @@ module Docx
         # a style: <w:b w:val="0"/> is not bold, <w:u w:val="none"/> is not
         # underlined. Without a w:val the element turns the formatting on.
         def formatted?(tag, off_values = OFF_VALUES)
-          @node.xpath(".//w:#{tag}").any? { |node| !off_values.include?(node['w:val']) }
+          @node.xpath("w:rPr/w:#{tag}|w:r/w:rPr/w:#{tag}").any? { |node| !off_values.include?(node['w:val']) }
         end
 
         def reset_text

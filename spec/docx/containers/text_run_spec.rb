@@ -284,6 +284,18 @@ describe Docx::Elements::Containers::TextRun do
       expect(text_run).to_not be_underlined
     end
 
+    it 'ignores formatting saved in tracked changes' do
+      text_run = run('<w:r><w:rPr><w:b w:val="0"/><w:rPrChange><w:rPr><w:b/></w:rPr></w:rPrChange></w:rPr><w:t>plain</w:t></w:r>')
+
+      expect(text_run).not_to be_bolded
+    end
+
+    it 'reads formatting on a run inside a hyperlink' do
+      text_run = run('<w:hyperlink r:id="rId1"><w:r><w:rPr><w:b/></w:rPr><w:t>link</w:t></w:r></w:hyperlink>')
+
+      expect(text_run).to be_bolded
+    end
+
     it 'keeps formatting that is explicitly turned on' do
       text_run = run('<w:r><w:rPr><w:b w:val="1"/><w:i w:val="true"/><w:strike w:val="on"/></w:rPr><w:t>on</w:t></w:r>')
 
