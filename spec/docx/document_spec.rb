@@ -3,7 +3,6 @@
 require 'spec_helper'
 require 'docx'
 require 'pathname'
-require 'tmpdir'
 
 # Docx::Document owns the .docx package: opening it, loading its parts
 # (document, styles, relationships, headers, footers), exposing document-wide
@@ -298,12 +297,9 @@ describe Docx::Document do
     it 'saves and streams a document without styles.xml' do
       doc = described_class.open(fixture_path('no_styles.docx'))
 
-      Dir.mktmpdir do |dir|
-        path = File.join(dir, 'saved.docx')
-        doc.save(path)
+      doc.save(tmp_path('saved.docx'))
 
-        expect(described_class.open(path).to_s).to eq(doc.to_s)
-      end
+      expect(described_class.open(tmp_path('saved.docx')).to_s).to eq(doc.to_s)
       expect(described_class.open(doc.stream).to_s).to eq(doc.to_s)
     end
   end
