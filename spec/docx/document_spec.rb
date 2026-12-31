@@ -293,6 +293,15 @@ describe Docx::Document do
       reopened = described_class.open(tmp_path('saved.docx'))
       expect(reopened.styles_configuration.style_of('Red').font_color).to eq('FF0000')
     end
+
+    it 'saves and streams a document without styles.xml' do
+      doc = described_class.open(fixture_path('no_styles.docx'))
+
+      doc.save(tmp_path('saved.docx'))
+
+      expect(described_class.open(tmp_path('saved.docx')).to_s).to eq(doc.to_s)
+      expect(described_class.open(doc.stream).to_s).to eq(doc.to_s)
+    end
   end
 
   describe '#stream' do
