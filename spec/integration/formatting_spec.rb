@@ -34,6 +34,7 @@ describe 'Reading formatting.docx' do
     expect(paragraphs[1].text_runs[0].formatting).to eq(default_formatting.merge(italic: true))
     expect(paragraphs[2].text_runs[0].formatting).to eq(default_formatting.merge(bold: true))
     expect(paragraphs[3].text_runs[0].formatting).to eq(default_formatting.merge(underline: true))
+    expect(paragraphs[13].text_runs[0].formatting).to eq(default_formatting.merge(strike: true))
     expect(paragraphs[5].text_runs.first(3).map(&:formatting)).to eq([
       default_formatting,
       default_formatting.merge(italic: true, bold: true, underline: true),

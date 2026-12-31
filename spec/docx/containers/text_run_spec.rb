@@ -266,4 +266,42 @@ describe Docx::Elements::Containers::TextRun do
       expect(html).to eq('<a href="http://www.google.com/" target="_blank">hyperlink</a>')
     end
   end
+
+  describe 'formatting that is turned off' do
+    %w[0 false off].each do |value|
+      it "does not apply bold, italic or strike with w:val=\"#{value}\"" do
+        text_run = run(%(<w:r><w:rPr><w:b w:val="#{value}"/><w:i w:val="#{value}"/><w:strike w:val="#{value}"/></w:rPr><w:t>plain</w:t></w:r>))
+
+        expect(text_run).to_not be_bolded
+        expect(text_run).to_not be_italicized
+        expect(text_run).to_not be_striked
+      end
+    end
+
+    it 'does not underline with w:val="none"' do
+      text_run = run('<w:r><w:rPr><w:u w:val="none"/></w:rPr><w:t>plain</w:t></w:r>')
+
+      expect(text_run).to_not be_underlined
+    end
+
+    it 'ignores formatting saved in tracked changes' do
+      text_run = run('<w:r><w:rPr><w:b w:val="0"/><w:rPrChange><w:rPr><w:b/></w:rPr></w:rPrChange></w:rPr><w:t>plain</w:t></w:r>')
+
+      expect(text_run).not_to be_bolded
+    end
+
+    it 'reads formatting on a run inside a hyperlink' do
+      text_run = run('<w:hyperlink r:id="rId1"><w:r><w:rPr><w:b/></w:rPr><w:t>link</w:t></w:r></w:hyperlink>')
+
+      expect(text_run).to be_bolded
+    end
+
+    it 'keeps formatting that is explicitly turned on' do
+      text_run = run('<w:r><w:rPr><w:b w:val="1"/><w:i w:val="true"/><w:strike w:val="on"/></w:rPr><w:t>on</w:t></w:r>')
+
+      expect(text_run).to be_bolded
+      expect(text_run).to be_italicized
+      expect(text_run).to be_striked
+    end
+  end
 end
