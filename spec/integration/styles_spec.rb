@@ -46,3 +46,17 @@ describe 'Styles in styles.docx' do
     expect { without_red.styles_configuration.style_of('Red') }.to raise_error(Docx::Errors::StyleNotFound)
   end
 end
+
+describe 'Styles of paragraphs without a w:pStyle' do
+  it 'reads and sets the style across a save' do
+    doc = Docx::Document.open(fixture_path('editing.docx'))
+    expect(doc.paragraphs.map(&:style).uniq).to eq(['Normal'])
+
+    doc.styles_configuration.add_style('Red', name: 'Red', font_color: 'FF0000')
+    doc.paragraphs.each { |p| p.style = 'Red' }
+    doc.save(tmp_path('plain_paragraphs_red.docx'))
+
+    reopened = Docx::Document.open(tmp_path('plain_paragraphs_red.docx'))
+    expect(reopened.paragraphs.map(&:style).uniq).to eq(['Red'])
+  end
+end
